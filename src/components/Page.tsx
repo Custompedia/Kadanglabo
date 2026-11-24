@@ -44,7 +44,8 @@ export function Page({ title, description, noindex, children, className }: Props
   const { pathname } = useLocation()
 
   useLayoutEffect(() => {
-    const fullTitle = title ? `${title} - Kadanglabo` : BRAND
+    // just the page's own name ("About", "Contact"): it is what search engines show as the link under Kadanglabo
+    const fullTitle = title ?? BRAND
     const desc = clip(description?.replace(/\s+/g, ' ').trim() || defaultDescription())
     // English is the plain address, Indonesian the same address with ?lang=id (see lib/i18n.ts)
     const en = `${SITE}${pathname}`

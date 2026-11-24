@@ -1,5 +1,6 @@
 import { ADMIN_DEV_PORT, WEBSITE_DEV_PORT } from './shared/dev-server.ts'
 import { buildInfo } from './shared/build-info-plugin.ts'
+import { staticPages } from './shared/static-pages-plugin.ts'
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
@@ -10,7 +11,7 @@ import tailwindcss from '@tailwindcss/vite'
 const cms = process.env.CMS_DEV_URL ?? `http://localhost:${ADMIN_DEV_PORT}`
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), buildInfo()],
+  plugins: [react(), tailwindcss(), staticPages(), buildInfo()],
   server: {
     port: WEBSITE_DEV_PORT,
     strictPort: true,
