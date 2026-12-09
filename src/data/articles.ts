@@ -276,7 +276,7 @@ Thank you to every client, partner and craftsman who has worked with us over the
   article({
     slug: 'secondary-skin-klinik-uii',
     type: 'news',
-    tag: { en: 'Project', id: 'Proyek' },
+    tag: { en: 'Commercial', id: 'Commercial' },
     title: {
       en: 'Klinik UII: how a secondary skin cools a clinic in a tropical climate',
       id: 'Klinik UII: secondary skin untuk fasad klinik yang sejuk dan berkarakter',
@@ -357,7 +357,7 @@ Klinik UII shows that a single façade element can do two jobs. The secondary sk
   article({
     slug: 'talk-desain-kontekstual',
     type: 'event',
-    tag: { en: 'Talk', id: 'Talk' },
+    tag: { en: 'Hospitality', id: 'Hospitality' },
     title: {
       en: 'Talk: contextual design for tropical buildings, a La Barka Resort case study',
       id: 'Talk: desain kontekstual bangunan tropis, studi kasus La Barka Resort',

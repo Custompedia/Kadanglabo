@@ -52,7 +52,7 @@ export const STATIC_PAGES: { path: string; title: string; description: string }[
   {
     path: '/articles',
     title: 'Articles',
-    description: 'News and events from the Kadanglabo studio in Yogyakarta: talks, open studio, publications and project stories.',
+    description: 'Articles from the Kadanglabo studio in Yogyakarta on commercial, hospitality and residential architecture.',
   },
   {
     path: '/contact',

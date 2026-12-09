@@ -28,10 +28,13 @@ export default function News() {
   const root = useRef<HTMLDivElement>(null)
   const grid = useRef<HTMLDivElement>(null)
   const [params, setParams] = useSearchParams()
-  const tag = params.get('tag')
   const q = params.get('q') ?? ''
   const topics = [...topicKeys].sort((a, b) => t(a.label).localeCompare(t(b.label), locale()))
-  const activeTopic = topics.find((x) => x.tag === tag)
+  // ?tag= is matched without regard to case (?tag=commercial, as the /work/commercial address). A topic no live article
+  // carries any more (an old link to ?tag=Project after the topics became the project sectors) shows every article,
+  // not an empty list.
+  const activeTopic = topics.find((x) => x.tag.toLowerCase() === params.get('tag')?.trim().toLowerCase())
+  const tag = activeTopic?.tag ?? null
 
   const words = fold(q).split(/\s+/).filter(Boolean)
   const items = sortedNews.filter(
@@ -85,8 +88,8 @@ export default function News() {
     <Page
       title={tr('Articles', 'Artikel')}
       description={tr(
-        'News and events from the Kadanglabo studio in Yogyakarta: talks, open studio, publications and project stories.',
-        'Berita dan acara dari studio Kadanglabo di Yogyakarta: talk, open studio, publikasi, dan cerita proyek.',
+        'Articles from the Kadanglabo studio in Yogyakarta on commercial, hospitality and residential architecture.',
+        'Artikel dari studio Kadanglabo di Yogyakarta tentang arsitektur komersial, hospitality, dan hunian.',
       )}
     >
       <div ref={root}>
