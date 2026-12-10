@@ -64,7 +64,7 @@ async function importGroup(api, groupId) {
   return { detail, assets, result: await api('POST', `/api/articleflow/items/${groupId}/import`, { assets }) }
 }
 const publicContent = async (env) => (await handlePublic(new Request('http://site/api/public/content'), env, { waitUntil() {} })).json()
-const reset = () => fetch(`${fake.url}/__control`, { method: 'POST', body: JSON.stringify({ reset: true, mode: 'active', down: false, refuse: null, changed: false, failLive: 0, emptyAnalytics: false, slow: 0 }) })
+const reset = () => fetch(`${fake.url}/__control`, { method: 'POST', body: JSON.stringify({ reset: true, mode: 'active', down: false, refuse: null, changed: false, failLive: 0, emptyAnalytics: false, slow: 0, busy: false }) })
 
 // the public site's own Worker, for the sitemap
 const siteWorker = await (async () => {
@@ -422,6 +422,37 @@ await test('Tech cannot be reached: the last good answer with a notice, publish 
   env.TECH_PARTNER_KEY = 'wrong-key'
   const denied = await api('GET', '/api/articleflow/overview')
   assert.deepEqual([denied.trouble, denied.locked, denied.items, denied.status], ['unauthorized', true, [], null])
+  await reset()
+})
+
+await test('a slow Tech (9 s) still publishes: the publish call waits longer than the 8 s of the other calls', async () => {
+  const { api, env } = await setup()
+  await importGroup(api, 'grp_1')
+  control({ slow: 9000 })
+  try {
+    assert.equal((await pub(api, 'grp_1')).state, 'published')
+  } finally {
+    control({ slow: 0 })
+  }
+  assert.equal(fake.state.groups[0].publishCount, 1)
+  assert.equal((await publicContent(env)).articles.length, 1)
+  await reset()
+})
+
+await test('Tech still working on the same publish (429): "tunggu 2 menit", the key is kept, the next press joins it, published once', async () => {
+  const { api, env } = await setup()
+  await importGroup(api, 'grp_1')
+  control({ busy: true })
+  const busy = await pub(api, 'grp_1', 409)
+  assert.equal(busy.error, 'in_progress')
+  assert.match(busy.message, /2 menit/)
+  const row = rowOf(env, 'grp_1')
+  assert.deepEqual([row.state, row.lock_until], ['imported', null])
+  assert.equal(row.idem_key, fake.state.publishKeys[0])
+  assert.deepEqual((await publicContent(env)).articles, [])
+  assert.equal((await pub(api, 'grp_1')).state, 'published')
+  assert.deepEqual(fake.state.publishKeys, [row.idem_key, row.idem_key])
+  assert.equal(fake.state.groups[0].publishCount, 1)
   await reset()
 })
 

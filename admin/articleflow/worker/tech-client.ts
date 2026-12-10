@@ -9,6 +9,11 @@ export type FlowBindings = Env & { TECH_API_URL?: string; TECH_SITE_ID?: string;
 
 const TIMEOUT = 8000
 const MEDIA_TIMEOUT = 20000
+/**
+ * Publishing does more work at Tech than a read. When the Worker stops waiting, Tech stops halfway too and holds the
+ * request key for two minutes, so the publish call gets a longer deadline (still well inside LOCK_MS in api.ts).
+ */
+export const PUBLISH_TIMEOUT = 30000
 
 export const configured = (env: FlowBindings) => !!(env.TECH_API_URL?.trim() && env.TECH_SITE_ID?.trim() && env.TECH_PARTNER_KEY?.trim())
 
@@ -23,7 +28,7 @@ export type TechFailure = {
 }
 export type TechResult<T> = { ok: true; status: number; data: T } | TechFailure
 
-export async function tech<T>(env: FlowBindings, path: string, init: { method?: 'GET' | 'POST'; body?: unknown } = {}): Promise<TechResult<T>> {
+export async function tech<T>(env: FlowBindings, path: string, init: { method?: 'GET' | 'POST'; body?: unknown; timeoutMs?: number } = {}): Promise<TechResult<T>> {
   if (!configured(env)) return { ok: false, status: null, code: 'NOT_CONFIGURED' }
   let res: Response
   try {
@@ -31,7 +36,7 @@ export async function tech<T>(env: FlowBindings, path: string, init: { method?: 
       method: init.method ?? (init.body !== undefined ? 'POST' : 'GET'),
       headers: { 'x-cms-partner-key': env.TECH_PARTNER_KEY!.trim(), accept: 'application/json', ...(init.body !== undefined ? { 'content-type': 'application/json' } : {}) },
       body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
-      signal: AbortSignal.timeout(TIMEOUT),
+      signal: AbortSignal.timeout(init.timeoutMs ?? TIMEOUT),
     })
   } catch {
     return { ok: false, status: null, code: 'UNREACHABLE' }

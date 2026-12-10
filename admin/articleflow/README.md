@@ -14,7 +14,7 @@ Everything lives in this folder. The rest of the CMS knows it through two connec
 | Path | What |
 | --- | --- |
 | `types.ts` | Shared shapes: the Partner API contract (`cms-partner/v1`) and what `/api/articleflow` returns |
-| `worker/tech-client.ts` | The only code that calls Tech (8 s deadline, never throws); the key never leaves the Worker |
+| `worker/tech-client.ts` | The only code that calls Tech (8 s deadline, 30 s for a publish, never throws); the key never leaves the Worker |
 | `worker/api.ts` | `/api/articleflow/*` and the hook after `/api/articles/*` (take down, trash, publish again, delete) |
 | `worker/convert.ts` | A Tech article (blocks per language) as a Kadanglabo article (Tiptap per language) |
 | `worker/outbox.ts` | Follow-ups that must finish: completing a publish, reporting the live address, reporting a take down, removing an article Tech deleted |

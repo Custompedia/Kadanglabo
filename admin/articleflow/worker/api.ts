@@ -12,7 +12,7 @@ import { neededAssets, toArticle } from './convert'
 import { drain, enqueueStatement, finishLocal, freeSlug, pendingJobs, retryNow } from './outbox'
 import { GROUP_ID, allItems, busy, dropCache, getItem, localInfo, parse, readCache, ready, sameVersions, slugOf, tagOf, techVersions, viewOf, writeCache, type ItemRow } from './store'
 import { applyTechList } from './sync'
-import { configured, failureMessage, tech, techMedia, type FlowBindings, type TechFailure, type TechResult } from './tech-client'
+import { configured, failureMessage, PUBLISH_TIMEOUT, tech, techMedia, type FlowBindings, type TechFailure, type TechResult } from './tech-client'
 
 /*
  * /api/articleflow: what the ArticleFlow page reads and does. Tech is the source of the articles and the numbers;
@@ -25,6 +25,7 @@ export const flowApi = new Hono<FlowEnv>()
 
 const STATUS_FRESH_MS = 45_000 // the sidebar asks on every page: do not call Tech more often than this
 const LOCK_MS = 90_000
+const STILL_WORKING = 'Artikel ini mungkin masih diproses Custompedia Tech. Tunggu 2 menit, lalu tekan Publish lagi; artikel tidak akan tayang dua kali.'
 
 /** Today in Yogyakarta (WIB), as YYYY-MM-DD: the same day the article routes stamp. */
 const today = () => new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10)
@@ -335,14 +336,19 @@ flowApi.post('/items/:group/publish', async (c) => {
   const versions = parse<Record<string, string>>(row.versions, {})
   let res: TechResult<{ published?: unknown }>
   try {
-    res = await tech(c.env, `/articles/${encodeURIComponent(groupId)}/publish`, { body: { versions, actor: { name: me.name || me.username }, idempotencyKey: key } })
+    res = await tech(c.env, `/articles/${encodeURIComponent(groupId)}/publish`, { body: { versions, actor: { name: me.name || me.username }, idempotencyKey: key }, timeoutMs: PUBLISH_TIMEOUT })
   } catch {
     res = { ok: false, status: null, code: 'UNREACHABLE' }
   }
   if (!res.ok) {
     // no answer at all: Tech may have published. The same key is sent again next time, so it can never publish twice.
-    await release(res.status === null || res.status >= 500)
+    // 429: Tech is still working on this same key (it holds it two minutes). The key is kept too, so the next press
+    // gets that run's answer instead of starting another one, and the screen says to wait rather than "unreachable".
+    const stillWorking = res.status === 429
+    await release(res.status === null || res.status >= 500 || stillWorking)
     if (res.status === 402) await markExpired(c.env)
+    if (stillWorking) return c.json({ error: 'in_progress', message: STILL_WORKING }, 409)
+    if (res.code === 'UNREACHABLE') return c.json({ error: 'unreachable', message: `Custompedia Tech belum menjawab. ${STILL_WORKING}` }, 503)
     return fail(c, res)
   }
 

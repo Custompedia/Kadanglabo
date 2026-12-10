@@ -11,6 +11,7 @@
  *
  * Switches while it runs:  curl -X POST http://127.0.0.1:8799/__control -d '{"mode":"expired"}'
  *   mode: active | expiring | expired | none      down: true (answers 503)      slow: ms
+ *   busy: true (next publish answers 429 RATE_LIMITED: the same key is still running at Tech)
  *   refuse: ["HERO_REQUIRED"] (next publish is refused)      changed: true (next write answers 409 CHANGED)
  *   failLive: n (the next n "live" reports fail)      reset: true (sample data back to the start)
  *   delete: "grp_1" (every language deleted in Tech: listed under `removed`)   deleteLocale: ["grp_1", "en"]
@@ -120,7 +121,7 @@ async function picture(width, height, tone) {
 }
 
 export async function createFakeTech({ port = 0, mode = 'active', key = FAKE_KEY, site = FAKE_SITE } = {}) {
-  const state = { mode, down: false, slow: 0, refuse: null, changed: false, failLive: 0, emptyAnalytics: false, groups: sample(), removed: [], calls: [], idem: new Map(), live: [], takenDown: [] }
+  const state = { mode, down: false, slow: 0, busy: false, publishKeys: [], refuse: null, changed: false, failLive: 0, emptyAnalytics: false, groups: sample(), removed: [], calls: [], idem: new Map(), live: [], takenDown: [] }
   const pictures = { hero: await picture(1600, 1000, ['#e7d9c4', '#b9a48c', '#8c7458', '#d9c8b4']), body: await picture(1280, 800, ['#d8dde6', '#9aa7bf', '#3c4c74', '#ec6434']) }
 
   const subscription = () => {
@@ -155,8 +156,8 @@ export async function createFakeTech({ port = 0, mode = 'active', key = FAKE_KEY
       res.end(data === null ? undefined : JSON.stringify(data))
     }
     if (url.pathname === '/__control' && req.method === 'POST') {
-      if (body?.reset) { state.groups = sample(); state.removed = []; state.idem.clear(); state.live = []; state.takenDown = [] }
-      for (const k of ['mode', 'down', 'slow', 'refuse', 'changed', 'failLive', 'emptyAnalytics']) if (body && k in body) state[k] = body[k]
+      if (body?.reset) { state.groups = sample(); state.removed = []; state.idem.clear(); state.live = []; state.takenDown = []; state.publishKeys = [] }
+      for (const k of ['mode', 'down', 'slow', 'busy', 'refuse', 'changed', 'failLive', 'emptyAnalytics']) if (body && k in body) state[k] = body[k]
       if (typeof body?.delete === 'string') deleteGroup(body.delete)
       if (Array.isArray(body?.deleteLocale)) deleteLocale(...body.deleteLocale)
       if (typeof body?.withdraw === 'string') withdraw(body.withdraw)
@@ -193,6 +194,7 @@ export async function createFakeTech({ port = 0, mode = 'active', key = FAKE_KEY
     if (req.method !== 'POST' || !action) return send(404, { error: 'NOT_FOUND' })
     if (body === null || typeof body.idempotencyKey !== 'string' || !body.idempotencyKey) return send(400, { error: 'INVALID_INPUT' })
     const idemKey = `${action}:${g.groupId}:${body.idempotencyKey}`
+    if (action === 'publish') state.publishKeys.push(body.idempotencyKey)
     if (state.idem.has(idemKey)) { const prev = state.idem.get(idemKey); return send(prev.status, prev.data) }
     const remember = (status, data) => { state.idem.set(idemKey, { status, data }); return send(status, data) }
 
@@ -212,6 +214,7 @@ export async function createFakeTech({ port = 0, mode = 'active', key = FAKE_KEY
       if (state.changed) { state.changed = false; return send(409, { error: 'CHANGED' }) }
       if (!body.actor?.name) return send(400, { error: 'INVALID_INPUT' })
       if (!sameVersions(g, body.versions)) return send(409, { error: 'CHANGED' })
+      if (state.busy) { state.busy = false; return send(429, { error: 'RATE_LIMITED' }) }
       if (state.refuse) { const reasons = state.refuse; state.refuse = null; return send(409, { error: 'PUBLISH_REFUSED', reasons }) }
       const at = g.publishedAt ?? new Date().toISOString()
       g.status = 'PUBLISHED'
