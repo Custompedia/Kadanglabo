@@ -14,6 +14,7 @@
     "types": ["@cloudflare/workers-types"]
   },
   "include": ["worker", "../shared", "articleflow/worker", "articleflow/index.worker.ts", "articleflow/types.ts"],
-  // the build-info Vite plugin runs in Node at build time (vite.config.ts), never in the Worker
-  "exclude": ["../shared/build-info-plugin.ts"]
+  // the build-info and static-pages Vite plugins run in Node at build time (vite.config.ts of admin / of the site),
+  // never in the Worker
+  "exclude": ["../shared/build-info-plugin.ts", "../shared/static-pages-plugin.ts"]
 }
