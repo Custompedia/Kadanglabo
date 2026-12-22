@@ -19,6 +19,9 @@ export interface PublicEnv {
 /** Bump when the shape of the content answer changes, so cached copies from older code are not served. */
 const SCHEMA = 4
 
+/** The content JSON is read by search engines rendering the pages (robots.txt allows it) but never listed on its own. */
+const NOINDEX = { 'x-robots-tag': 'noindex' }
+
 const json = (body: unknown, headers: Record<string, string> = {}) =>
   new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json; charset=utf-8', ...headers } })
 
@@ -82,7 +85,7 @@ async function content(env: PublicEnv, req: Request, ctx: ExecutionContext) {
       article: articleRows.map((r, i) => [r.id, articles[i].slug] as [number, string]),
     }),
     media: await mediaFor(env, [...projects, ...articles, pages]), version }
-  const res = json(body, { 'cache-control': 'public, max-age=0, must-revalidate', etag })
+  const res = json(body, { 'cache-control': 'public, max-age=0, must-revalidate', etag, ...NOINDEX })
   ctx.waitUntil(cache.put(key, new Response(res.clone().body, { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=86400' } })))
   return res
 }
@@ -121,7 +124,7 @@ function slugRedirects(raw: string | undefined, live: Record<'project' | 'articl
 }
 
 function withEtag(res: Response, etag: string) {
-  return new Response(res.body, { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=0, must-revalidate', etag } })
+  return new Response(res.body, { headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=0, must-revalidate', etag, ...NOINDEX } })
 }
 
 async function preview(env: PublicEnv, token: string) {
