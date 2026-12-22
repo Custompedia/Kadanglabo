@@ -1,6 +1,9 @@
 User-agent: *
 Allow: /
-# the CMS's data for the site itself (JSON), not pages
+# the published content the pages load (JSON): crawlers that run the page's JavaScript need it to see the articles;
+# the answer itself carries X-Robots-Tag: noindex, so it is never listed on its own
+Allow: /api/public/content
+# the rest of the CMS's data (drafts behind a Preview link and anything else), not pages
 Disallow: /api/
 
 Sitemap: https://kadanglabo.com/sitemap.xml
