@@ -197,7 +197,12 @@ await test('publish: Tech first, then the website, the sitemap, and the live add
   assert.equal(site.articles[0].title.id, 'Biaya Desain Interior Kafe: Rincian per Meter')
   assert.match(site.articles[0].date, /^\d{4}-\d{2}-\d{2}$/)
   assert.ok(site.media[site.articles[0].cover])
-  assert.ok((await sitemap(env)).includes('<loc>https://kadanglabo.com/articles/cafe-interior-design-cost</loc>'))
+  // both languages are listed, each as its own <url> with the same alternates and date
+  const listed = (await sitemap(env)).split('<url>').filter((u) => u.includes('/articles/cafe-interior-design-cost</loc>') || u.includes('/articles/cafe-interior-design-cost?lang=id</loc>'))
+  assert.deepEqual(listed.map((u) => u.match(/<loc>(.*?)<\/loc>/)[1]), ['https://kadanglabo.com/articles/cafe-interior-design-cost', 'https://kadanglabo.com/articles/cafe-interior-design-cost?lang=id'])
+  const rest = (u) => u.slice(u.indexOf('</loc>'), u.indexOf('</url>'))
+  assert.equal(rest(listed[0]), rest(listed[1]))
+  assert.match(rest(listed[0]), /<lastmod>[\s\S]*hreflang="en"[\s\S]*hreflang="id"[\s\S]*hreflang="x-default"/)
 
   const list = (await api('GET', '/api/articles')).items
   assert.deepEqual([list.length, list[0].state, list[0].id], [1, 'published', done.articleId])
