@@ -17,8 +17,8 @@ const day = (iso: string | null | undefined) => (iso ? iso.slice(0, 10) : null)
 
 /**
  * sitemap.xml, built from what the CMS has published, so a new project or article is listed the moment it goes live.
- * Every page exists in English (the default) and Indonesian (?lang=id); hreflang tells search engines both are the
- * same page.
+ * Every page exists in English (the default) and Indonesian (?lang=id). Each language address has its own <url>, and
+ * each <url> lists every language, itself included: that is how Google reads hreflang from a sitemap.
  */
 async function sitemap(env: Env, origin: string) {
   const [projects, articles, version] = await env.CONTENT_DB.batch<{ slug?: string; at?: string | null; value?: string }>([
@@ -37,21 +37,23 @@ async function sitemap(env: Env, origin: string) {
   const entry = ({ path, lastmod }: (typeof urls)[number]) => {
     const en = esc(`${origin}${path}`)
     const id = esc(`${origin}${path}?lang=id`)
-    return [
-      '  <url>',
-      `    <loc>${en}</loc>`,
-      lastmod ? `    <lastmod>${lastmod}</lastmod>` : '',
-      `    <xhtml:link rel="alternate" hreflang="en" href="${en}"/>`,
-      `    <xhtml:link rel="alternate" hreflang="id" href="${id}"/>`,
-      `    <xhtml:link rel="alternate" hreflang="x-default" href="${en}"/>`,
-      '  </url>',
-    ]
-      .filter(Boolean)
-      .join('\n')
+    return [en, id].map((loc) =>
+      [
+        '  <url>',
+        `    <loc>${loc}</loc>`,
+        lastmod ? `    <lastmod>${lastmod}</lastmod>` : '',
+        `    <xhtml:link rel="alternate" hreflang="en" href="${en}"/>`,
+        `    <xhtml:link rel="alternate" hreflang="id" href="${id}"/>`,
+        `    <xhtml:link rel="alternate" hreflang="x-default" href="${en}"/>`,
+        '  </url>',
+      ]
+        .filter(Boolean)
+        .join('\n'),
+    )
   }
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
-${urls.map(entry).join('\n')}
+${urls.flatMap(entry).join('\n')}
 </urlset>
 `
   return new Response(xml, { headers: { 'content-type': 'application/xml; charset=utf-8', 'cache-control': 'public, max-age=3600' } })
