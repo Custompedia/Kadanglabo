@@ -14,7 +14,9 @@ const compiled = await build({
     resolveDir: root,
     contents: `
       export { default as worker } from './admin/worker/index.ts';
+      export { default as site } from './worker/public.ts';
       export { handlePublic } from './shared/public-api.ts';
+      export { inLang } from './shared/page-head.ts';
       export { publishIssues } from './admin/worker/content.ts';
       export { cleanupMedia } from './admin/worker/media.ts';
     `,
@@ -27,7 +29,7 @@ const compiled = await build({
 })
 const modulePath = join(directory, 'worker.mjs')
 await writeFile(modulePath, compiled.outputFiles[0].contents)
-export const { worker, handlePublic, publishIssues, cleanupMedia } = await import(pathToFileURL(modulePath).href)
+export const { worker, site, handlePublic, inLang, publishIssues, cleanupMedia } = await import(pathToFileURL(modulePath).href)
 
 class TestD1 {
   constructor() {

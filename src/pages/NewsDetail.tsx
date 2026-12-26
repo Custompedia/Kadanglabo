@@ -9,7 +9,8 @@ import { usePageAnimations } from '../lib/anim'
 import { TLink } from '../lib/transition'
 import { formatDate, getNews, sortedNews, type NewsItem } from '../data/news'
 import { getProject } from '../data/projects'
-import { t, tr } from '../lib/i18n'
+import { getLang, t, tr } from '../lib/i18n'
+import { inLang } from '../../shared/page-head'
 import { MovedOrMissing } from './MovedOrMissing'
 import { WaFloat } from '../components/WaFloat'
 import { waHello } from '../data/site'
@@ -114,7 +115,8 @@ function Article({ n }: { n: NewsItem }) {
 /** The share buttons, a column beside the text (a row on phones). */
 function Share({ title }: { title: string }) {
   const [copied, setCopied] = useState(false)
-  const url = typeof location !== 'undefined' ? location.href.split('?')[0] : ''
+  // in the language being read: the plain address opens in English for whoever gets it
+  const url = typeof location !== 'undefined' ? location.origin + inLang(location.pathname, getLang()) : ''
   const u = encodeURIComponent(url)
   const links = [
     { label: 'WhatsApp', href: `https://wa.me/?text=${encodeURIComponent(`${title} ${url}`)}`, d: 'M12 3.5a8.5 8.5 0 0 0-7.3 12.8L3.5 20.5l4.3-1.1A8.5 8.5 0 1 0 12 3.5Zm-3 4.6c.2 0 .4 0 .5.4l.7 1.6c.1.2 0 .4-.1.6l-.5.6c.6 1.2 1.6 2.2 2.8 2.8l.6-.6c.2-.2.4-.2.6-.1l1.6.7c.3.1.4.3.4.5 0 .9-.8 1.8-1.8 1.8-3.4 0-6.4-3-6.4-6.4 0-1 .8-1.8 1.6-1.9Z' },
@@ -164,7 +166,7 @@ function Sidebar({ current, project }: { current: NewsItem; project?: ReturnType
   const topics = Array.from(new Set(sortedNews.map((x) => x.tag.en))).map((tag) => ({ tag, label: sortedNews.find((x) => x.tag.en === tag)!.tag, count: sortedNews.filter((x) => x.tag.en === tag).length }))
   const submit = (e: FormEvent) => {
     e.preventDefault()
-    navigate(`/articles${q.trim() ? `?q=${encodeURIComponent(q.trim())}` : ''}`)
+    navigate(inLang(`/articles${q.trim() ? `?q=${encodeURIComponent(q.trim())}` : ''}`, getLang()))
   }
   return (
     <aside className="art-side">

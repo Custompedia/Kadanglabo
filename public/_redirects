@@ -1,0 +1,3 @@
+# the project pages live at /work/…; some published articles link to them as /projects/… (?lang=id is kept)
+/projects /work 301
+/projects/* /work/:splat 301
