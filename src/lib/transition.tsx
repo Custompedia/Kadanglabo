@@ -14,7 +14,8 @@ import { closeGate, nextFrame, onPageMounted, openGate, preparePage } from './ga
 import { getLenis, lockScroll, scrollToElement, scrollToTop } from './smooth'
 import { BrandMark } from '../components/BrandMark'
 import { nav } from '../data/site'
-import { t, tr } from './i18n'
+import { getLang, t, tr } from './i18n'
+import { inLang } from '../../shared/page-head'
 import { getProject } from '../data/projects'
 
 type TransitionApi = { go: (to: string) => void }
@@ -101,12 +102,14 @@ export function TransitionProvider({ children }: { children: ReactNode }) {
       const target = url.pathname + url.search + url.hash
 
       if (url.pathname === location.pathname) {
-        if (url.search !== location.search) {
+        // an Indonesian page may be open at the plain address (the stored choice): "/" and "/?lang=id" are the same page
+        const samePage = url.search === new URL(inLang(location.pathname + location.search, getLang()), window.location.origin).search
+        if (!samePage) {
           navigate(target, { preventScrollReset: true })
         }
         // wait a tick: a closing menu unlocks Lenis, and unlocking resets any scroll already in flight
         if (url.hash) window.setTimeout(() => scrollToElement(url.hash), 40)
-        else if (url.search === location.search) {
+        else if (samePage) {
           const lenis = getLenis()
           if (lenis) lenis.scrollTo(0, { duration: 1.2 })
           else window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -177,17 +180,21 @@ export function TransitionProvider({ children }: { children: ReactNode }) {
 
 type TLinkProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> & { to: string }
 
-/** Internal link that navigates through the page-transition curtain. */
+/**
+ * Internal link that navigates through the page-transition curtain. On an Indonesian page the address says so, so a
+ * link that is copied, opened in a new tab or shared from the address bar stays Indonesian.
+ */
 export function TLink({ to, onClick, children, ...rest }: TLinkProps) {
   const { go } = useTransitionNav()
+  const href = inLang(to, getLang())
   const handleClick = (e: MouseEvent<HTMLAnchorElement>) => {
     onClick?.(e)
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
     e.preventDefault()
-    go(to)
+    go(href)
   }
   return (
-    <a href={to} onClick={handleClick} {...rest}>
+    <a href={href} onClick={handleClick} {...rest}>
       {children}
     </a>
   )

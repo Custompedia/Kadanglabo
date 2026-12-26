@@ -34,7 +34,7 @@ const result = await build({
       assert.deepEqual(saved, original, 'Every supported block survives saving')
       assert.deepEqual(cleanDoc(JSON.parse(JSON.stringify(saved))), original, 'Reloading preserves every block')
       const html = saved.content.filter(b => b.type === 'articleCard').map(b => renderToStaticMarkup(<ArticleCard data={b.attrs.data} />)).join('')
-      for (const expected of ['<table', 'Kayu', 'Bahan bangunan', 'article-callout--tip', 'Hubungi kami', 'href="/contact"', '<iframe', 'youtube-nocookie.com/embed/dQw4w9WgXcQ']) assert.ok(html.includes(expected), expected)
+      for (const expected of ['<table', 'Kayu', 'Bahan bangunan', 'article-callout--tip', 'Hubungi kami', 'href="/contact?lang=id"', '<iframe', 'youtube-nocookie.com/embed/dQw4w9WgXcQ']) assert.ok(html.includes(expected), expected)
       const fallback = renderToStaticMarkup(<ArticleCard data={{ kind: 'embed', url: 'https://example.com/story', caption: 'Referensi' }} />)
       assert.ok(fallback.includes('<a ')); assert.ok(!fallback.includes('<iframe'))
       const escaped = renderToStaticMarkup(<ArticleCard data={{ kind: 'callout', tone: 'note', text: '<script>alert(1)</script>' }} />)

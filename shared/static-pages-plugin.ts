@@ -1,8 +1,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import type { Plugin } from 'vite'
-
-const SITE = 'https://kadanglabo.com'
+import { pageHtml } from './page-head.ts'
 
 /**
  * The menu pages, each with the short English title search engines show under "Kadanglabo" (the sitelinks) and its
@@ -65,26 +64,6 @@ export const STATIC_PAGES: { path: string; title: string; description: string }[
     description: 'How Kadanglabo articles are written and checked, including the use of AI, sources and corrections.',
   },
 ]
-
-const attr = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-
-/** index.html with this page's title, description and addresses in place of the home page's. */
-function pageHtml(html: string, p: (typeof STATIC_PAGES)[number]) {
-  const url = `${SITE}${p.path}`
-  const head = [
-    `<link rel="canonical" href="${url}" />`,
-    `<link rel="alternate" hreflang="en" href="${url}" />`,
-    `<link rel="alternate" hreflang="id" href="${url}?lang=id" />`,
-    `<link rel="alternate" hreflang="x-default" href="${url}" />`,
-    `<meta property="og:url" content="${url}" />`,
-  ].join('\n    ')
-  return html
-    .replace(/<title>[^<]*<\/title>/, `<title>${attr(p.title)}</title>`)
-    .replace(/(<meta\s+name="description"\s+content=")[^"]*(")/, `$1${attr(p.description)}$2`)
-    .replace(/(<meta\s+property="og:title"\s+content=")[^"]*(")/, `$1${attr(p.title)}$2`)
-    .replace(/(<meta\s+property="og:description"\s+content=")[^"]*(")/, `$1${attr(p.description)}$2`)
-    .replace('</head>', `  ${head}\n  </head>`)
-}
 
 /**
  * After the browser build, writes about.html, services.html, work/archive.html … next to index.html: the same app,
